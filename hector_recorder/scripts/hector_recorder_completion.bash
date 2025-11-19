@@ -75,12 +75,17 @@ _bag_recorder_completion() {
 
     # Path completions for specific options
     case "$prev" in
-        -o|--output|-s|--storage)
-            COMPREPLY=( $(compgen -f -- "$cur") )
-            return 0
-            ;;
-        -c|--config)
-            COMPREPLY=( $(compgen -f -- "$cur" | xargs -I {} bash -c '[[ -f "{}" ]] && echo "{}"') )
+        -o|--output|-s|--storage|-c|--config)
+            compopt -o nospace
+            local IFS=$'\n'
+            local completions=($(compgen -f -- "$cur"))
+            for item in "${completions[@]}"; do
+                if [[ -d "$item" ]]; then
+                    COMPREPLY+=("$item/")
+                else
+                    COMPREPLY+=("$item ")
+                fi
+            done
             return 0
             ;;
     esac
