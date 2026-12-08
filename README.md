@@ -18,7 +18,8 @@ This repository is a fork of [tu-darmstadt-ros-pkg/hector_recorder](https://gith
 This fork includes the following customizations:
 
 - **Default storage format:** Changed from `sqlite3` to `mcap` for better performance and compatibility
-- **Custom default output directory:** Supports `ROSBAGS_DIR` environment variable to set a default recording location across different machines (falls back to current working directory if not set)
+- **Custom default output directory:** Supports `ROSBAGS_DIR` environment variable to set a default recording location across different machines (falls back to current working directory if not set). Relative output paths are placed in it as well
+- **`-o` with `--config`:** `-o/--output` can be combined with `--config` and overrides its `output`
 - **Path expansion:** `~` and `$VARS` are expanded in `output` (for example `output: ~/bags` or `output: $ROSBAGS_DIR/test`), as in the Jazzy version
 - **Exclude key:** `exclude_regex` is accepted in config files, like in the Jazzy version (`exclude` still works)
 
@@ -66,7 +67,8 @@ In addition, there is:
 
     --max-bag-size-gb   Specify the split size in GB instead of bytes
     --publish-status    If true, recorder stats will be published on a topic
-    --config            Load all parameters from a YAML file (see below for more details)
+    --config            Load all parameters from a YAML file (see below for more details);
+                        can be combined with -o/--output, which overrides the config's output
 
 ### Humble Limitations
 
@@ -134,13 +136,18 @@ Unlike substring matching, regex patterns must describe the **complete topic pat
   bag_recorder --config /path/to/config.yaml
   ```
 
+- Load from YAML, but name the bag on the command line:  
+  ```bash
+  bag_recorder --config /path/to/config.yaml -o walk_01
+  ```
+
 ### Config file
 All arguments can be specified either via command line or in a config file.
 
 Example (Humble-compatible):
 ```yaml
 node_name: "my_node_name"     # defaults to 'hector_recorder'
-output: "~/bags"              # output directory; ~ and $VARS are expanded
+output: "~/bags"              # output directory; ~ and $VARS are expanded, relative paths go to $ROSBAGS_DIR (if set)
 # output:                     # if omitted entirely, uses $ROSBAGS_DIR env var (if set) or current directory
 all_topics: true              # record all topics (ROS 2 Humble uses 'all_topics' or 'all')
 # Or specify specific topics:
@@ -160,7 +167,7 @@ topic_qos_profile_overrides:  # optional: subscription QoS per topic (rosbag2 ov
 
 QoS overrides can also be loaded from a file with `topic_qos_profile_overrides_path` (or `--qos-profile-overrides-path`); use either the inline block or the path, not both.
 
-**Note:** If the `output` field is **completely omitted** from the config file, it will use the `ROSBAGS_DIR` environment variable if set, otherwise the current working directory.
+**Note:** If the `output` field is **completely omitted** from the config file, it will use the `ROSBAGS_DIR` environment variable if set, otherwise the current working directory. `-o` on the command line overrides `output`.
 
 **Note for Humble:** In the config file, use `all_topics: true` which will be mapped to the Humble API's `all` field. Service recording and advanced exclusion options are not available.
 
@@ -168,12 +175,23 @@ See here for all available parameters and their default values:
 [hector_recorder/config/default.yaml](hector_recorder/config/default.yaml)
 
 ### Directory resolution
-- If ```--output/-o``` is not specified, a timestamped folder will be created in:
-  - The directory specified by the `ROSBAGS_DIR` environment variable (if set), or
-  - The current working directory (if `ROSBAGS_DIR` is not set)
-- ```-o some_dir``` creates ```some_dir``` (works with absolute/relative paths)
-- If you want to have timestamped bag files in a specified log dir (useful for automatic logging), you can append a slash:  
-  ```-o some_dir/``` creates ```some_dir/rosbag_<stamp>```
+The output comes from `-o/--output`, otherwise from `output` in the config (`-o` wins if both are given).
+
+- Relative paths are placed in `$ROSBAGS_DIR` if that environment variable is set (and non-empty), otherwise in the current directory. `~` and `$VARS` are expanded in both.
+- Absolute paths (also `~/...`) are used as given.
+- No output at all: a timestamped folder `rosbag2_<stamp>` is created in `$ROSBAGS_DIR` (created if missing), otherwise in the current directory.
+- `-o some_dir` creates the bag directory `some_dir`. If `some_dir` already exists and is not a bag, it is used as a container: `some_dir/rosbag2_<stamp>`. An existing bag is rejected.
+- If you want timestamped bags in a specified log dir (useful for automatic logging), append a slash: `-o some_dir/` creates `some_dir/rosbag2_<stamp>`.
+
+With `ROSBAGS_DIR=~/bags`:
+
+| Command | Bag directory |
+|---|---|
+| `bag_recorder -c default.yaml` (no `output`) | `~/bags/rosbag2_<stamp>` |
+| `bag_recorder -c default.yaml -o walk_01` | `~/bags/walk_01` |
+| `bag_recorder -t /tf -o sub/walk_01` | `~/bags/sub/walk_01` |
+| `bag_recorder -t /tf -o ~/elsewhere/walk_01` | `~/elsewhere/walk_01` |
+| `bag_recorder -t /tf -o /data/walk_01` | `/data/walk_01` |
 
 **Setting a custom default directory:**
 

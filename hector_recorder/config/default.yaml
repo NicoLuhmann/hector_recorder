@@ -4,6 +4,7 @@
 node_name: "hector_recorder"  
 # Output directory for recordings
 # If not specified, uses $ROSBAGS_DIR environment variable if set, otherwise current directory
+# Relative paths are placed in $ROSBAGS_DIR (if set); -o on the command line overrides this
 output: "~/bags"                    # ~ and $VARS are expanded
 storage_id: "mcap"              
 #max_bag_size: 0           
