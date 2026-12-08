@@ -47,6 +47,7 @@ int main( int argc, char **argv )
   ensureLeadingSlash( record_options.services );
   ensureLeadingSlash( record_options.exclude_topics );
   ensureLeadingSlash( record_options.exclude_service_events );
+  warnAboutIneffectiveQosOverrides( record_options );
 
   // Add ROS-args: Disable stdout ros logs to prevent interference with terminal UI
   std::vector<std::string> argv_storage( argv, argv + argc );

@@ -47,6 +47,7 @@ int main( int argc, char **argv )
   ensureLeadingSlash( record_options.services );
   ensureLeadingSlash( record_options.exclude_topics );
   ensureLeadingSlash( record_options.exclude_service_events );
+  warnAboutIneffectiveQosOverrides( record_options );
 
   rclcpp::init( argc, argv );
 
