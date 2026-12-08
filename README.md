@@ -194,7 +194,14 @@ topic_throttle:               # throttle a topic by rate or bandwidth
   "/camera/image_raw":
     type: "frequency"         # paced, evenly spaced sampling
     frequency_hz: 5.0
+topic_qos_profile_overrides:  # subscription QoS per topic (rosbag2 override format)
+  "/tf":
+    history: keep_last
+    depth: 1000
+    reliability: best_effort
 ```
+
+QoS overrides can also be loaded from a file with `topic_qos_profile_overrides_path` (or `--qos-profile-overrides-path`); use either the inline block or the path, not both.
 
 See here for all available parameters and their default values:
 [hector_recorder/config/default.yaml](hector_recorder/config/default.yaml)
