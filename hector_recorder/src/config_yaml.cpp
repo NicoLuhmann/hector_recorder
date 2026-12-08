@@ -304,7 +304,15 @@ bool parseYamlNode( const YAML::Node &config, CustomOptions &custom_options,
   } else {
     record_options.compression_threads_priority = 0;
   }
-  if ( config["topic_qos_profile_overrides_path"] ) {
+  // mutually exclusive
+  if ( config["topic_qos_profile_overrides"] && config["topic_qos_profile_overrides_path"] ) {
+    throw std::runtime_error(
+        "Conflicting configuration detected: Both 'topic_qos_profile_overrides' and "
+        "'topic_qos_profile_overrides_path' are set. Please specify only one." );
+  } else if ( config["topic_qos_profile_overrides"] ) {
+    record_options.topic_qos_profile_overrides =
+        convert_yaml_to_qos_overrides( config["topic_qos_profile_overrides"] );
+  } else if ( config["topic_qos_profile_overrides_path"] ) {
     record_options.topic_qos_profile_overrides = hector_recorder::load_qos_overrides_from_file(
         config["topic_qos_profile_overrides_path"].as<std::string>() );
   }
