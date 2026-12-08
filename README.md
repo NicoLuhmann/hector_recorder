@@ -193,7 +193,7 @@ See here for all available parameters and their default values:
 [hector_recorder/config/default.yaml](hector_recorder/config/default.yaml)
 
 ### Directory resolution
-- If ```--output/-o``` is not specified, a timestamped folder in the current directory is created.
+- If ```--output/-o``` is not specified (on the command line or as `output` in the config), a timestamped folder is created in ```$ROSBAGS_DIR``` if that environment variable is set, otherwise in the current directory.
 - ```-o some_dir``` creates ```some_dir``` (works with absolute/relative paths)
 - If you want to have timestamped bag files in a specified log dir (useful for automatic logging), you can append a slash:
   ```-o some_dir/``` creates ```some_dir/rosbag_<stamp>```

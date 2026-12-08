@@ -1,6 +1,8 @@
 #include <hector_recorder/arg_parser.hpp>
 #include <hector_recorder/config_yaml.h>
 
+#include <cstdlib>
+
 using namespace hector_recorder;
 
 void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions &custom_options,
@@ -37,11 +39,15 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
   auto manual_group = parser.add_option_group( "manual", "Manual configuration options" );
 
   // Add all your options to the group instead of directly to parser
+  // Default output directory: $ROSBAGS_DIR if set, otherwise the current directory
+  const char *env_output = std::getenv( "ROSBAGS_DIR" );
+  const std::string default_output_dir = env_output != nullptr ? env_output : "";
+
   parser
-      .add_option(
-          "-o,--output",
-          output_dir, "Destination of the bagfile to create, defaults to a timestamped folder in the current directory." )
-      ->default_val( "" );
+      .add_option( "-o,--output", output_dir,
+                   "Destination of the bagfile to create, defaults to a timestamped folder in "
+                   "$ROSBAGS_DIR if set, otherwise in the current directory." )
+      ->default_val( default_output_dir );
 
   parser
       .add_option( "-s,--storage", storage_id,
