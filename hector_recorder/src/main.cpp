@@ -39,6 +39,15 @@ int main( int argc, char **argv )
     return 0; // Exit if no valid recording options are provided
   }
 
+  // Resolve output directory now that all config sources have been processed
+  try {
+    storage_options.uri = resolveOutputDirectory( storage_options.uri );
+  } catch ( const std::exception &e ) {
+    RCLCPP_ERROR( rclcpp::get_logger( "hector_recorder.config" ), "Invalid output directory: %s",
+                  e.what() );
+    return 0;
+  }
+
   // Ensure that topics start with a slash
   ensureLeadingSlash( record_options.topics );
   warnAboutIneffectiveQosOverrides( record_options );

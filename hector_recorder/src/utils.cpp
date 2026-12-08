@@ -56,11 +56,23 @@ static fs::path find_rosbag_ancestor( const fs::path &dir )
   return {};
 }
 
+std::string outputBaseDirectory()
+{
+  const char *env = std::getenv( "ROSBAGS_DIR" );
+  const std::string expanded = env != nullptr ? expandUserAndEnv( env ) : "";
+  if ( expanded.empty() ) {
+    return fs::current_path().string();
+  }
+  return fs::absolute( expanded ).lexically_normal().string();
+}
+
 std::string resolveOutputDirectory( const std::string &output_dir )
 {
-  const fs::path cwd = fs::current_path();
   const std::string ts = make_timestamped_folder_name();
   const bool had_trailing_sep = !output_dir.empty() && ( output_dir.back() == '/' );
+
+  // Relative paths are placed in $ROSBAGS_DIR if set, otherwise in the CWD
+  const fs::path base = outputBaseDirectory();
 
   // Expand ~ and $ENV before any path operations
   const std::string expanded = expandUserAndEnv( output_dir );
@@ -68,10 +80,14 @@ std::string resolveOutputDirectory( const std::string &output_dir )
   fs::path target; // ← This directory will be created by rosbag2
 
   if ( expanded.empty() ) {
-    // No output_dir → CWD/rosbag2_<timestamp>
-    target = cwd / ts;
+    // No output_dir → <base>/rosbag2_<timestamp>, even if <base> does not exist yet
+    target = base / ts;
   } else {
-    fs::path p = fs::path( expanded ).lexically_normal();
+    fs::path p = fs::path( expanded );
+    if ( p.is_relative() ) {
+      p = base / p;
+    }
+    p = p.lexically_normal();
     const bool exists = fs::exists( p );
 
     if ( exists ) {
@@ -88,18 +104,13 @@ std::string resolveOutputDirectory( const std::string &output_dir )
       target = p / ts;
     } else {
       fs::path par = p.parent_path();
-      if ( par.empty() ) {
-        // Only one name → Bag under CWD/<name>
-        target = cwd / p;
-      } else {
-        if ( fs::exists( par ) && !fs::is_directory( par ) ) {
-          throw std::runtime_error( "Specified output parent exists but is not a directory: " +
-                                    par.string() );
-        }
-        // Trailing Slash signals Container-Semantic → timestamped directory
-        // Else: Just use the name as bag directory
-        target = had_trailing_sep ? ( p / ts ) : p;
+      if ( fs::exists( par ) && !fs::is_directory( par ) ) {
+        throw std::runtime_error( "Specified output parent exists but is not a directory: " +
+                                  par.string() );
       }
+      // Trailing Slash signals Container-Semantic → timestamped directory
+      // Else: Just use the name as bag directory
+      target = had_trailing_sep ? ( p / ts ) : p;
     }
   }
 
@@ -351,12 +362,9 @@ bool parseYamlConfig( CustomOptions &custom_options, rosbag2_transport::RecordOp
     if ( config["node_name"] ) {
       custom_options.node_name = config["node_name"].as<std::string>();
     }
+    // Resolved in main() once all sources are processed (empty → $ROSBAGS_DIR or CWD)
     if ( config["output"] ) {
-      storage_options.uri = resolveOutputDirectory( config["output"].as<std::string>() );
-    } else {
-      // If not specified, use same logic as command-line (checks ROSBAGS_DIR env var)
-      const char* env_dir = std::getenv( "ROSBAGS_DIR" );
-      storage_options.uri = resolveOutputDirectory( env_dir ? env_dir : "" );
+      storage_options.uri = config["output"].as<std::string>();
     }
     if ( config["storage_id"] ) {
       storage_options.storage_id = config["storage_id"].as<std::string>();

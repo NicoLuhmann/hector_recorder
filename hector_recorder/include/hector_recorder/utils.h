@@ -32,6 +32,9 @@ std::string getAbsolutePath( const std::string &path );
 static std::string make_timestamped_folder_name();
 static bool is_rosbag_dir( const fs::path &dir );
 static fs::path find_rosbag_ancestor( const fs::path &dir );
+/// Directory relative output paths are placed in: $ROSBAGS_DIR if set and non-empty, else the CWD.
+std::string outputBaseDirectory();
+/// Resolve the bag directory to create. Relative paths are placed in outputBaseDirectory().
 std::string resolveOutputDirectory( const std::string &output_dir );
 
 std::string formatMemory( uint64_t bytes );

@@ -30,26 +30,16 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
 
   float max_bag_size_gb = 0.0;
 
-  // Get default output directory from environment variable or use empty string
-  std::string default_output_dir;
-  const char* env_output = std::getenv("ROSBAGS_DIR");
-  if (env_output != nullptr) {
-    default_output_dir = env_output;
-  } else {
-    default_output_dir = "";
-  }
-
   argv = parser.ensure_utf8( argv );
 
   // Create a group for all manual options
   auto manual_group = parser.add_option_group( "manual", "Manual configuration options" );
 
   // Add all your options to the group instead of directly to parser
-  parser
-      .add_option(
-          "-o,--output",
-          output_dir, "Destination of the bagfile to create, defaults to a timestamped folder in the current directory (or $ROSBAGS_DIR if set)." )
-      ->default_val( default_output_dir );
+  parser.add_option( "-o,--output", output_dir,
+                     "Destination of the bagfile to create. Relative paths are placed in "
+                     "$ROSBAGS_DIR if set, otherwise in the current directory. Defaults to a "
+                     "timestamped folder there." );
 
   parser
       .add_option( "-s,--storage", storage_id,
@@ -317,10 +307,9 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
     std::exit( parser.exit( e ) );
   }
 
-  std::string final_output_dir;
-  final_output_dir = hector_recorder::resolveOutputDirectory( output_dir );
-  // custom_options.resolved_output_dir = final_output_dir;
-  storage_options.uri = final_output_dir;
+  // Keep the output unresolved: the final bag directory is resolved once all config sources
+  // are processed, and an empty output means a timestamped folder in $ROSBAGS_DIR (or the CWD)
+  storage_options.uri = output_dir;
 
   if ( !custom_options.qos_profile_overrides_path.empty() ) {
     record_options.topic_qos_profile_overrides =
