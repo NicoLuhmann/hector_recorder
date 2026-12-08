@@ -27,7 +27,7 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
   bool all_flag = false;
 
   std::vector<std::string> writer_choices = { "sqlite3", "mcap" };
-  std::string default_writer = "sqlite3";
+  std::string default_writer = "mcap";
 
   float max_bag_size_gb = 0.0;
 
