@@ -180,7 +180,7 @@ The output comes from `-o/--output`, otherwise from `output` in the config (`-o`
 - Relative paths are placed in `$ROSBAGS_DIR` if that environment variable is set (and non-empty), otherwise in the current directory. `~` and `$VARS` are expanded in both.
 - Absolute paths (also `~/...`) are used as given.
 - No output at all: a timestamped folder `rosbag2_<stamp>` is created in `$ROSBAGS_DIR` (created if missing), otherwise in the current directory.
-- `-o some_dir` creates the bag directory `some_dir`. If `some_dir` already exists and is not a bag, it is used as a container: `some_dir/rosbag2_<stamp>`. An existing bag is rejected.
+- `-o some_dir` creates the bag directory `some_dir`. If `some_dir` already exists and is not a bag, it is used as a container: `some_dir/rosbag2_<stamp>`. If it is a bag, a timestamped sibling is created next to it.
 - If you want timestamped bags in a specified log dir (useful for automatic logging), append a slash: `-o some_dir/` creates `some_dir/rosbag2_<stamp>`.
 
 With `ROSBAGS_DIR=~/bags`:

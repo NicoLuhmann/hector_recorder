@@ -95,13 +95,13 @@ std::string resolveOutputDirectory( const std::string &output_dir )
         throw std::runtime_error( "Specified output path exists but is not a directory: " +
                                   p.string() );
       }
-      // Container-Directory cannot be a rosbag directory
       if ( is_rosbag_dir( p ) ) {
-        throw std::runtime_error( "Cannot use an existing rosbag directory as container: " +
-                                  p.string() );
+        // Existing rosbag dir → create timestamped sibling in parent
+        target = p.parent_path() / ts;
+      } else {
+        // Existing directory → timestamped rosbag subdirectory
+        target = p / ts;
       }
-      // Existing directory → always timestamped rosbag directory
-      target = p / ts;
     } else {
       fs::path par = p.parent_path();
       if ( fs::exists( par ) && !fs::is_directory( par ) ) {
