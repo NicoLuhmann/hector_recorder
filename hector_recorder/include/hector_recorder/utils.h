@@ -23,6 +23,7 @@ namespace hector_recorder
 struct CustomOptions {
   std::string node_name;
   std::string config_path;
+  std::string qos_profile_overrides_path;
   std::string status_topic = "recorder_status";
   bool publish_status;
 };

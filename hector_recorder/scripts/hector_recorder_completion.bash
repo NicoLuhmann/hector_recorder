@@ -32,6 +32,7 @@ _bag_recorder_completion() {
         -p --polling-interval
         --publish-status
         --ignore-leaf-topics
+        --qos-profile-overrides-path
         -f --serialization-format
         -b --max-bag-size
         --gb --max-bag-size-gb
@@ -75,7 +76,7 @@ _bag_recorder_completion() {
 
     # Path completions for specific options
     case "$prev" in
-        -o|--output|-s|--storage|-c|--config)
+        -o|--output|-s|--storage|-c|--config|--qos-profile-overrides-path)
             compopt -o nospace
             local IFS=$'\n'
             local completions=($(compgen -f -- "$cur"))
