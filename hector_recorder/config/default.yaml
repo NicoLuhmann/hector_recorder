@@ -4,7 +4,7 @@
 node_name: "hector_recorder"  
 # Output directory for recordings
 # If not specified, uses $ROSBAGS_DIR environment variable if set, otherwise current directory
-output: "/home/user/bags" 
+output: "~/bags"                    # ~ and $VARS are expanded
 storage_id: "mcap"              
 #max_bag_size: 0           
 #max_bag_size_gb: 1.0               # alternative to max_bag_size; use either this or max_bag_size not both
@@ -43,7 +43,7 @@ all_topics: true                    # Record all topics (mapped to 'all' field i
 rmw_serialization_format: "cdr"    
 #topic_polling_interval: 100        
 #regex: ""                          # Record topics matching this regex pattern
-#exclude: ""                        # Exclude topics matching this pattern (replaces exclude_regex in Humble)
+#exclude_regex: ""                  # Exclude topics matching this pattern (alias: exclude)
 #node_prefix: ""          
 #compression_mode: ""           
 #compression_format: ""        

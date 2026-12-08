@@ -128,7 +128,7 @@ All arguments can be specified either via command line or in a config file.
 Example (Humble-compatible):
 ```yaml
 node_name: "my_node_name"     # defaults to 'hector_recorder'
-output: "/tmp/bags"           # absolute path to output directory
+output: "~/bags"              # output directory; ~ and $VARS are expanded
 # output:                     # if omitted entirely, uses $ROSBAGS_DIR env var (if set) or current directory
 all_topics: true              # record all topics (ROS 2 Humble uses 'all_topics' or 'all')
 # Or specify specific topics:
@@ -138,7 +138,7 @@ all_topics: true              # record all topics (ROS 2 Humble uses 'all_topics
 max_bag_duration: 60          # split the bag at 60s
 publish_status: true          # publish hector_recorder_msgs status
 regex: ""                     # optional: regex pattern for topic names
-exclude: ""                   # optional: exclude pattern (replaces exclude_regex in Humble)
+exclude_regex: ""             # optional: exclude pattern (alias: exclude)
 ```
 
 **Note:** If the `output` field is **completely omitted** from the config file, it will use the `ROSBAGS_DIR` environment variable if set, otherwise the current working directory.

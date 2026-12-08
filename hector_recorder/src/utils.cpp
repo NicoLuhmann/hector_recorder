@@ -61,13 +61,16 @@ std::string resolveOutputDirectory( const std::string &output_dir )
   const std::string ts = make_timestamped_folder_name();
   const bool had_trailing_sep = !output_dir.empty() && ( output_dir.back() == '/' );
 
+  // Expand ~ and $ENV before any path operations
+  const std::string expanded = expandUserAndEnv( output_dir );
+
   fs::path target; // ← This directory will be created by rosbag2
 
-  if ( output_dir.empty() ) {
+  if ( expanded.empty() ) {
     // No output_dir → CWD/rosbag2_<timestamp>
     target = cwd / ts;
   } else {
-    fs::path p = fs::path( output_dir ).lexically_normal();
+    fs::path p = fs::path( expanded ).lexically_normal();
     const bool exists = fs::exists( p );
 
     if ( exists ) {
