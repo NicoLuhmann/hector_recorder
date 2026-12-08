@@ -2,6 +2,12 @@
 
 ![hector_recorder teaser](media/teaser.gif)
 
+> **Fork:** This is the `jazzy` branch of a fork of [tu-darmstadt-ros-pkg/hector_recorder](https://github.com/tu-darmstadt-ros-pkg/hector_recorder). It differs from upstream only in two defaults:
+> - **Storage format:** `mcap` instead of `sqlite3`
+> - **Output directory:** if neither `-o` nor `output` in the config is given, bags go to `$ROSBAGS_DIR` (if set), otherwise to the current directory
+>
+> For ROS 2 Humble, use the `humble` branch.
+
 A terminal UI for recording ROS2 bags (strongly inspired by [rosbag_fancy](https://github.com/xqms/rosbag_fancy)).
 
 Some of its features:
@@ -45,7 +51,8 @@ sudo apt install qt6-base-dev qt6-declarative-dev
 ## Build
 
 ```bash
-# clone this repo into your ros2 workspace, then build:
+# clone the jazzy branch into your ros2 workspace, then build:
+git clone -b jazzy https://github.com/NicoLuhmann/hector_recorder.git src/hector_recorder
 colcon build --packages-select hector_recorder_msgs hector_recorder rqml_recorder
 source install/setup.bash
 ```
