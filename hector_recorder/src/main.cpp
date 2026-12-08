@@ -30,6 +30,9 @@ int main( int argc, char **argv )
     };
   }
 
+  // An explicit -o wins over the config's output
+  arg_parser.applyOutputOverride( storage_options );
+
   if ( !record_options.all_topics && !record_options.all_services &&
        record_options.topics.empty() && record_options.services.empty() &&
        record_options.topic_types.empty() && record_options.regex.empty() ) {
