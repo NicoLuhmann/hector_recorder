@@ -1,4 +1,5 @@
 #include "hector_recorder/utils.h"
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 
@@ -591,6 +592,26 @@ void ensureLeadingSlash( std::vector<std::string> &vector )
       if ( string.find( "/" ) != 0 ) {
         string = "/" + string;
       }
+    }
+  }
+}
+
+void warnAboutIneffectiveQosOverrides( const rosbag2_transport::RecordOptions &record_options )
+{
+  const auto logger = rclcpp::get_logger( "hector_recorder.config" );
+  // Only with an explicit topic list do we know which topics will be recorded
+  const auto &topics = record_options.topics;
+  const bool explicit_topics = !topics.empty() && !record_options.all && record_options.regex.empty();
+  for ( const auto &entry : record_options.topic_qos_profile_overrides ) {
+    const std::string &topic = entry.first;
+    if ( topic.find( "/" ) != 0 ) {
+      RCLCPP_WARN( logger,
+                   "QoS override for '%s' will be ignored: topic names must be fully qualified "
+                   "(start with '/').",
+                   topic.c_str() );
+    } else if ( explicit_topics && std::find( topics.begin(), topics.end(), topic ) == topics.end() ) {
+      RCLCPP_WARN( logger, "QoS override for '%s' has no effect: topic is not in the topics list.",
+                   topic.c_str() );
     }
   }
 }

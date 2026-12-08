@@ -41,6 +41,7 @@ int main( int argc, char **argv )
 
   // Ensure that topics start with a slash
   ensureLeadingSlash( record_options.topics );
+  warnAboutIneffectiveQosOverrides( record_options );
   // HUMBLE: These fields don't exist
   // ensureLeadingSlash( record_options.services );
   // ensureLeadingSlash( record_options.exclude_topics );

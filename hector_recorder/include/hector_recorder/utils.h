@@ -45,6 +45,8 @@ bool parseYamlConfig( CustomOptions &custom_options, rosbag2_transport::RecordOp
                       rosbag2_storage::StorageOptions &storage_options );
 std::string clipString( const std::string &str, int max_length );
 void ensureLeadingSlash( std::vector<std::string> &vector );
+/// Warn about QoS overrides that cannot apply (non-absolute name, topic not in topics list).
+void warnAboutIneffectiveQosOverrides( const rosbag2_transport::RecordOptions &record_options );
 static std::string expandUserAndEnv( std::string s );
 std::string resolveOutputUriToAbsolute( std::string &uri );
 } // namespace hector_recorder
