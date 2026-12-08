@@ -4,12 +4,23 @@
 
 > **Note:** This is a port of hector_recorder for ROS 2 Humble. Some features available in the original Jazzy/Rolling version are not supported due to API limitations in Humble. See [Humble Limitations](#humble-limitations) for details.
 
+## Branches
+
+This repository is a fork of [tu-darmstadt-ros-pkg/hector_recorder](https://github.com/tu-darmstadt-ros-pkg/hector_recorder) with one branch per ROS distribution:
+
+| Branch | ROS 2 | Contents |
+|---|---|---|
+| `humble` | Humble | This port (you are here) |
+| `jazzy` | Jazzy | Upstream with the same defaults as this port: `mcap` and `ROSBAGS_DIR` |
+
 ## Changes from Original
 
 This fork includes the following customizations:
 
 - **Default storage format:** Changed from `sqlite3` to `mcap` for better performance and compatibility
 - **Custom default output directory:** Supports `ROSBAGS_DIR` environment variable to set a default recording location across different machines (falls back to current working directory if not set)
+- **Path expansion:** `~` and `$VARS` are expanded in `output` (for example `output: ~/bags` or `output: $ROSBAGS_DIR/test`), as in the Jazzy version
+- **Exclude key:** `exclude_regex` is accepted in config files, like in the Jazzy version (`exclude` still works)
 
 A terminal UI for recording ROS2 bags (strongly inspired by [rosbag_fancy](https://github.com/xqms/rosbag_fancy)).
 
@@ -36,7 +47,8 @@ sudo apt install libncurses-dev libfmt-dev libyaml-cpp-dev
 ## Build
 
 ```bash
-# clone this repo into your ros2 workspace, then build:
+# clone the humble branch into your ros2 workspace, then build:
+git clone -b humble https://github.com/NicoLuhmann/hector_recorder.git src/hector_recorder
 colcon build --packages-select hector_recorder hector_recorder_msgs
 source install/setup.bash
 ```
