@@ -85,7 +85,16 @@ _bag_recorder_completion() {
 
     # Path completions for specific options
     case "$prev" in
-        -o|--output|-s|--storage)
+        -o|--output)
+            # Relative output paths are placed in $ROSBAGS_DIR if set, so complete from there
+            if [[ -n "$ROSBAGS_DIR" && "$cur" != /* && "$cur" != \~* ]]; then
+                COMPREPLY=( $(cd "${ROSBAGS_DIR/#\~/$HOME}" 2>/dev/null && compgen -d -- "$cur") )
+            else
+                COMPREPLY=( $(compgen -f -- "$cur") )
+            fi
+            return 0
+            ;;
+        -s|--storage)
             COMPREPLY=( $(compgen -f -- "$cur") )
             return 0
             ;;

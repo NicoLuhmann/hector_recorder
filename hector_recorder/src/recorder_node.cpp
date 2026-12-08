@@ -230,8 +230,9 @@ void RecorderNode::onListBags(
   std::string path = request->path;
   if ( path.empty() ) {
     std::lock_guard<std::mutex> lock( data_mutex_ );
-    // Use the base output directory (unresolved, i.e. the parent where bags are created)
-    path = raw_output_uri_;
+    // Use the base output directory (unresolved, i.e. the parent where bags are created);
+    // relative and empty outputs live in $ROSBAGS_DIR (or the CWD)
+    path = resolveAgainstOutputBase( raw_output_uri_ );
   }
   handleListBags( path, storage_options_, response->bags, response->success, response->message );
 }
