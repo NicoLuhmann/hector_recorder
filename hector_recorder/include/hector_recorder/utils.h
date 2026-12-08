@@ -14,6 +14,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <unordered_map>
 
 namespace fs = std::filesystem;
 
@@ -37,6 +38,8 @@ std::string rateToString( double rate );
 std::string bandwidthToString( double bandwidth );
 int calculateRequiredLines( const std::vector<std::string> &lines );
 
+std::unordered_map<std::string, rclcpp::QoS> convert_yaml_to_qos_overrides( const YAML::Node &root );
+std::unordered_map<std::string, rclcpp::QoS> load_qos_overrides_from_file( const std::string &path );
 bool parseYamlConfig( CustomOptions &custom_options, rosbag2_transport::RecordOptions &record_options,
                       rosbag2_storage::StorageOptions &storage_options );
 std::string clipString( const std::string &str, int max_length );
