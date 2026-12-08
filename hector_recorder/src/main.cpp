@@ -30,6 +30,9 @@ int main( int argc, char **argv )
     };
   }
 
+  // An explicit -o wins over the config's output
+  arg_parser.applyOutputOverride( storage_options );
+
   // HUMBLE: Simplified validation - check for all, topics, or regex
   if ( !record_options.all &&
        record_options.topics.empty() && record_options.regex.empty() ) {

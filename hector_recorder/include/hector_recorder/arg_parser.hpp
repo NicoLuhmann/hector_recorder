@@ -22,8 +22,17 @@ public:
                                   rosbag2_storage::StorageOptions &storage_options,
                                   rosbag2_transport::RecordOptions &record_options );
 
+  /// True if -o/--output was given explicitly on the command line.
+  bool outputGiven() const { return output_given_; }
+
+  /// Re-apply an explicit -o/--output after the config was parsed, so it wins over the
+  /// config's 'output'. Does nothing if -o was not given.
+  void applyOutputOverride( rosbag2_storage::StorageOptions &storage_options ) const;
+
 private:
   CLI::App parser;
+  bool output_given_ = false;
+  std::string output_;
 };
 
 } // namespace hector_recorder

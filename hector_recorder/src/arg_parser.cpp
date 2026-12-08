@@ -36,10 +36,12 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
   auto manual_group = parser.add_option_group( "manual", "Manual configuration options" );
 
   // Add all your options to the group instead of directly to parser
-  parser.add_option( "-o,--output", output_dir,
-                     "Destination of the bagfile to create. Relative paths are placed in "
-                     "$ROSBAGS_DIR if set, otherwise in the current directory. Defaults to a "
-                     "timestamped folder there." );
+  auto output_opt =
+      parser.add_option( "-o,--output", output_dir,
+                         "Destination of the bagfile to create. Relative paths are placed in "
+                         "$ROSBAGS_DIR if set, otherwise in the current directory. Defaults to a "
+                         "timestamped folder there. Can be combined with --config and overrides "
+                         "its 'output'." );
 
   parser
       .add_option( "-s,--storage", storage_id,
@@ -289,13 +291,14 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
   auto config_opt =
       parser
           .add_option( "-c,--c,--config", custom_options.config_path,
-                       "Path to a YAML configuration file. Mutually exclusive with other options." )
+                       "Path to a YAML configuration file. Mutually exclusive with all other options "
+                       "except --output." )
           ->default_val( "" )
           ->check( CLI::ExistingFile );
 
-  // Make config mutually exclusive with every other option except itself
+  // Make config mutually exclusive with every other option except itself and --output
   for ( auto &opt : parser.get_options() ) {
-    if ( opt != config_opt ) {
+    if ( opt != config_opt && opt != output_opt ) {
       config_opt->excludes( opt );
     }
   }
@@ -307,9 +310,11 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
     std::exit( parser.exit( e ) );
   }
 
-  // Keep the output unresolved: the final bag directory is resolved once all config sources
-  // are processed, and an empty output means a timestamped folder in $ROSBAGS_DIR (or the CWD)
+  // Keep the output unresolved: a config may still override it, and the final bag directory
+  // is resolved once all sources are processed (see applyOutputOverride)
   storage_options.uri = output_dir;
+  output_given_ = output_opt->count() > 0;
+  output_ = output_dir;
 
   if ( !custom_options.qos_profile_overrides_path.empty() ) {
     record_options.topic_qos_profile_overrides =
@@ -331,5 +336,12 @@ void ArgParser::parseCommandLineArguments( int argc, char **argv, CustomOptions 
         static_cast<uint64_t>( max_bag_size_gb * 1024 * 1024 * 1024 );
     storage_options.max_bagfile_size =
         max_bag_size_bytes_from_gb; // Use the value from --max-bag-size-gb
+  }
+}
+
+void ArgParser::applyOutputOverride( rosbag2_storage::StorageOptions &storage_options ) const
+{
+  if ( output_given_ ) {
+    storage_options.uri = output_;
   }
 }
