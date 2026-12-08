@@ -1,7 +1,9 @@
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <gtest/gtest.h>
 
+#include "hector_recorder/arg_parser.hpp"
 #include "hector_recorder/config_yaml.h"
 #include "hector_recorder/service_handlers.h"
 
@@ -17,16 +19,28 @@ class UtilsTest : public ::testing::Test
 protected:
   fs::path tmp_dir_;
 
+  std::optional<std::string> saved_rosbags_dir_;
+
   void SetUp() override
   {
     tmp_dir_ = fs::temp_directory_path() / ( "hector_recorder_test_" + std::to_string( getpid() ) );
     fs::create_directories( tmp_dir_ );
+
+    // Tests must not depend on the caller's ROSBAGS_DIR
+    if ( const char *env = std::getenv( "ROSBAGS_DIR" ) )
+      saved_rosbags_dir_ = env;
+    unsetenv( "ROSBAGS_DIR" );
   }
 
   void TearDown() override
   {
     std::error_code ec;
     fs::remove_all( tmp_dir_, ec );
+
+    if ( saved_rosbags_dir_ )
+      setenv( "ROSBAGS_DIR", saved_rosbags_dir_->c_str(), 1 );
+    else
+      unsetenv( "ROSBAGS_DIR" );
   }
 
   /// Create a fake rosbag directory with a metadata.yaml
@@ -215,6 +229,204 @@ TEST_F( UtilsTest, ResolveCreatesParentDirs )
   EXPECT_EQ( result, deep.string() );
   // Parent dirs should have been created
   EXPECT_TRUE( fs::is_directory( deep.parent_path() ) );
+}
+
+// ========================================================================
+// resolveOutputDirectory with ROSBAGS_DIR
+// ========================================================================
+
+static bool isTimestampedIn( const std::string &result, const fs::path &dir )
+{
+  return fs::path( result ).parent_path() == dir &&
+         fs::path( result ).filename().string().find( "rosbag2_" ) == 0;
+}
+
+TEST_F( UtilsTest, RosbagsDir_EmptyPath_TimestampedInRosbagsDir )
+{
+  setenv( "ROSBAGS_DIR", tmp_dir_.c_str(), 1 );
+  EXPECT_TRUE( isTimestampedIn( resolveOutputDirectory( "" ), tmp_dir_ ) );
+}
+
+TEST_F( UtilsTest, RosbagsDir_NotExisting_EmptyPath_TimestampedSubfolder )
+{
+  // A missing ROSBAGS_DIR is still a container, not the bag directory itself
+  fs::path bags = tmp_dir_ / "not_yet" / "bags";
+  setenv( "ROSBAGS_DIR", bags.c_str(), 1 );
+
+  std::string result = resolveOutputDirectory( "" );
+
+  EXPECT_TRUE( isTimestampedIn( result, bags ) );
+  EXPECT_TRUE( fs::is_directory( bags ) );
+}
+
+TEST_F( UtilsTest, RosbagsDir_RelativeName_PlacedInRosbagsDir )
+{
+  setenv( "ROSBAGS_DIR", tmp_dir_.c_str(), 1 );
+  EXPECT_EQ( resolveOutputDirectory( "walk_01" ), ( tmp_dir_ / "walk_01" ).string() );
+}
+
+TEST_F( UtilsTest, RosbagsDir_NotExisting_RelativeName_PlacedInRosbagsDir )
+{
+  fs::path bags = tmp_dir_ / "bags";
+  setenv( "ROSBAGS_DIR", bags.c_str(), 1 );
+  EXPECT_EQ( resolveOutputDirectory( "walk_01" ), ( bags / "walk_01" ).string() );
+}
+
+TEST_F( UtilsTest, RosbagsDir_NestedRelative_PlacedInRosbagsDir )
+{
+  setenv( "ROSBAGS_DIR", tmp_dir_.c_str(), 1 );
+
+  std::string result = resolveOutputDirectory( "sub/test" );
+
+  EXPECT_EQ( result, ( tmp_dir_ / "sub" / "test" ).string() );
+  EXPECT_TRUE( fs::is_directory( tmp_dir_ / "sub" ) );
+}
+
+TEST_F( UtilsTest, RosbagsDir_RelativeExistingDir_TimestampedInside )
+{
+  fs::create_directories( tmp_dir_ / "test" );
+  setenv( "ROSBAGS_DIR", tmp_dir_.c_str(), 1 );
+  EXPECT_TRUE( isTimestampedIn( resolveOutputDirectory( "test" ), tmp_dir_ / "test" ) );
+}
+
+TEST_F( UtilsTest, RosbagsDir_TildeInRosbagsDir_Expands )
+{
+  const char *home = std::getenv( "HOME" );
+  if ( !home )
+    GTEST_SKIP() << "HOME not set";
+  setenv( "ROSBAGS_DIR", "~/hector_test_rosbags_dir", 1 );
+
+  std::string result = resolveOutputDirectory( "walk_01" );
+
+  EXPECT_EQ( result, std::string( home ) + "/hector_test_rosbags_dir/walk_01" );
+  std::error_code ec;
+  fs::remove_all( std::string( home ) + "/hector_test_rosbags_dir", ec );
+}
+
+TEST_F( UtilsTest, RosbagsDir_AbsolutePath_Unchanged )
+{
+  fs::path bags = tmp_dir_ / "bags";
+  setenv( "ROSBAGS_DIR", bags.c_str(), 1 );
+  fs::path abs = tmp_dir_ / "elsewhere" / "test";
+
+  EXPECT_EQ( resolveOutputDirectory( abs.string() ), abs.string() );
+  EXPECT_FALSE( fs::exists( bags ) );
+}
+
+TEST_F( UtilsTest, RosbagsDir_TildePath_Unchanged )
+{
+  const char *home = std::getenv( "HOME" );
+  if ( !home )
+    GTEST_SKIP() << "HOME not set";
+  setenv( "ROSBAGS_DIR", tmp_dir_.c_str(), 1 );
+
+  std::string result = resolveOutputDirectory( "~/hector_test_tilde_out/test" );
+
+  EXPECT_EQ( result, std::string( home ) + "/hector_test_tilde_out/test" );
+  std::error_code ec;
+  fs::remove_all( std::string( home ) + "/hector_test_tilde_out", ec );
+}
+
+TEST_F( UtilsTest, RosbagsDirEmpty_RelativeName_UsesCwd )
+{
+  setenv( "ROSBAGS_DIR", "", 1 );
+  EXPECT_EQ( resolveOutputDirectory( "hector_test_cwd_bag" ),
+             ( fs::current_path() / "hector_test_cwd_bag" ).string() );
+}
+
+TEST_F( UtilsTest, RosbagsDirUnset_RelativeName_UsesCwd )
+{
+  EXPECT_EQ( resolveOutputDirectory( "hector_test_cwd_bag" ),
+             ( fs::current_path() / "hector_test_cwd_bag" ).string() );
+}
+
+TEST_F( UtilsTest, ResolveAgainstOutputBase )
+{
+  setenv( "ROSBAGS_DIR", tmp_dir_.c_str(), 1 );
+  EXPECT_EQ( fs::path( resolveAgainstOutputBase( "" ) ), tmp_dir_ / "" );
+  EXPECT_EQ( resolveAgainstOutputBase( "walk_01" ), ( tmp_dir_ / "walk_01" ).string() );
+  EXPECT_EQ( resolveAgainstOutputBase( "/abs/bag" ), "/abs/bag" );
+}
+
+// ========================================================================
+// ArgParser: -o together with --config
+// ========================================================================
+
+class ArgParserTest : public UtilsTest
+{
+protected:
+  fs::path writeConfig( const std::string &content )
+  {
+    fs::path path = tmp_dir_ / "profile.yaml";
+    std::ofstream( path.string() ) << content;
+    return path;
+  }
+
+  /// Parse args (argv[0] is added) and apply the config the same way main() does
+  void parse( ArgParser &parser, std::vector<std::string> args )
+  {
+    args.insert( args.begin(), "record" );
+    std::vector<char *> argv;
+    for ( auto &a : args ) argv.push_back( a.data() );
+    parser.parseCommandLineArguments( static_cast<int>( argv.size() ), argv.data(), custom_, storage_,
+                                      record_ );
+    if ( !custom_.config_path.empty() )
+      ASSERT_TRUE( parseYamlConfig( custom_, record_, storage_ ) );
+    parser.applyOutputOverride( storage_ );
+  }
+
+  CustomOptions custom_;
+  rosbag2_transport::RecordOptions record_;
+  rosbag2_storage::StorageOptions storage_;
+};
+
+TEST_F( ArgParserTest, OutputWithConfig_OverridesConfigOutput )
+{
+  auto cfg = writeConfig( "output: /from/config\ntopics: [/a]\n" );
+  ArgParser parser;
+  parse( parser, { "-c", cfg.string(), "-o", "walk_01" } );
+
+  EXPECT_TRUE( parser.outputGiven() );
+  EXPECT_EQ( storage_.uri, "walk_01" );
+  EXPECT_EQ( record_.topics, std::vector<std::string>{ "/a" } );
+}
+
+TEST_F( ArgParserTest, ConfigWithoutCliOutput_UsesConfigOutput )
+{
+  auto cfg = writeConfig( "output: /from/config\ntopics: [/a]\n" );
+  ArgParser parser;
+  parse( parser, { "--config", cfg.string() } );
+
+  EXPECT_FALSE( parser.outputGiven() );
+  EXPECT_EQ( storage_.uri, "/from/config" );
+}
+
+TEST_F( ArgParserTest, NoOutputAnywhere_LeavesUriEmpty )
+{
+  auto cfg = writeConfig( "topics: [/a]\n" );
+  ArgParser parser;
+  parse( parser, { "-c", cfg.string() } );
+
+  // Empty uri → resolveOutputDirectory picks $ROSBAGS_DIR (or CWD) with a timestamp
+  EXPECT_TRUE( storage_.uri.empty() );
+}
+
+TEST_F( ArgParserTest, OutputWithoutConfig )
+{
+  ArgParser parser;
+  parse( parser, { "-o", "walk_01", "-t", "/a" } );
+  EXPECT_EQ( storage_.uri, "walk_01" );
+}
+
+TEST_F( ArgParserTest, OtherOptionWithConfig_StillRejected )
+{
+  auto cfg = writeConfig( "topics: [/a]\n" );
+  EXPECT_EXIT(
+      {
+        ArgParser parser;
+        parse( parser, { "-c", cfg.string(), "-t", "/b" } );
+      },
+      ::testing::ExitedWithCode( static_cast<int>( CLI::ExitCodes::ExcludesError ) ), "" );
 }
 
 // ========================================================================
