@@ -151,7 +151,14 @@ max_bag_duration: 60          # split the bag at 60s
 publish_status: true          # publish hector_recorder_msgs status
 regex: ""                     # optional: regex pattern for topic names
 exclude_regex: ""             # optional: exclude pattern (alias: exclude)
+topic_qos_profile_overrides:  # optional: subscription QoS per topic (rosbag2 override format)
+  "/odom":
+    history: keep_last
+    depth: 1000
+    reliability: best_effort
 ```
+
+QoS overrides can also be loaded from a file with `topic_qos_profile_overrides_path` (or `--qos-profile-overrides-path`); use either the inline block or the path, not both.
 
 **Note:** If the `output` field is **completely omitted** from the config file, it will use the `ROSBAGS_DIR` environment variable if set, otherwise the current working directory.
 
@@ -180,10 +187,6 @@ export ROSBAGS_DIR="/workspace/rosbags"
 export ROSBAGS_DIR="/my/custom/path"
 bag_recorder --topics /tf /odom
 ```
-
-### TODOs
-- [ ] Add/test qos-profile-overrides-path
-
 
 #### Acknowledgement
 This project includes components from:

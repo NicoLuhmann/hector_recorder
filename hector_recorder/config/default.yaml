@@ -53,15 +53,18 @@ rmw_serialization_format: "cdr"
 # NOT AVAILABLE IN HUMBLE:
 #compression_threads_priority: 0    # Compression thread priority not available in Humble
 
-#topic_qos_profile_overrides:       
-  #"/topic1":
-  #  history_depth: 10
-  #  reliability: "reliable"
-  #  durability: "volatile"
+#topic_qos_profile_overrides:       # Per-topic subscription QoS, same format as the rosbag2 overrides file
+  #"/topic1":                       # fully qualified topic name (leading '/')
+  #  history: "keep_last"           # keep_last, keep_all
+  #  depth: 10
+  #  reliability: "reliable"        # reliable, best_effort
+  #  durability: "volatile"         # volatile, transient_local
   #"/topic2":
-  #  history_depth: 5
+  #  history: "keep_last"
+  #  depth: 5
   #  reliability: "best_effort"
   #  durability: "transient_local"
+#topic_qos_profile_overrides_path: "/path/to/qos_overrides.yaml"  # alternative to topic_qos_profile_overrides; use either, not both
 #include_hidden_topics: false    
 #include_unpublished_topics: false  
 #ignore_leaf_topics: false         
