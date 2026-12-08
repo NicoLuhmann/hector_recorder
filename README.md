@@ -82,11 +82,11 @@ By pressing keys 1-8 you can sort the table by the respective column.
 Run the recorder without ncurses, controlled entirely via ROS 2 services:
 
 ```bash
-# Start idle (wait for StartRecording service call):
+# Starts recording immediately if topics are configured (topics, all, regex, ... in the config or on the command line):
 ros2 run hector_recorder record_headless --config /path/to/config.yaml
 
-# Start recording immediately:
-ros2 run hector_recorder record_headless --config /path/to/config.yaml --start-recording
+# Without any topics it starts idle and waits for a StartRecording service call:
+ros2 run hector_recorder record_headless
 ```
 
 ### ROS 2 Services
