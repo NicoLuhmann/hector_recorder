@@ -474,6 +474,78 @@ TEST_F( YamlConfigTest, SerializeRoundTripBytesThrottle )
   EXPECT_DOUBLE_EQ( it->second.window, 2.5 );
 }
 
+TEST_F( YamlConfigTest, ParseInlineQosOverrides )
+{
+  std::string yaml = R"(
+node_name: "rec"
+output: "/tmp/"
+topics:
+  - "/demo"
+topic_qos_profile_overrides:
+  "/demo":
+    history: keep_last
+    depth: 1000
+    reliability: best_effort
+    durability: transient_local
+)";
+
+  ASSERT_TRUE( parseYamlConfigFromString( yaml, custom_, record_, storage_ ) );
+
+  ASSERT_EQ( record_.topic_qos_profile_overrides.size(), 1u );
+  auto it = record_.topic_qos_profile_overrides.find( "/demo" );
+  ASSERT_NE( it, record_.topic_qos_profile_overrides.end() );
+  const auto profile = it->second.get_rmw_qos_profile();
+  EXPECT_EQ( profile.history, RMW_QOS_POLICY_HISTORY_KEEP_LAST );
+  EXPECT_EQ( profile.depth, 1000u );
+  EXPECT_EQ( profile.reliability, RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT );
+  EXPECT_EQ( profile.durability, RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL );
+}
+
+TEST_F( YamlConfigTest, ParseQosOverridesPath )
+{
+  fs::path qos_file =
+      fs::temp_directory_path() / ( "hector_recorder_qos_" + std::to_string( getpid() ) + ".yaml" );
+  {
+    std::ofstream ofs( qos_file.string() );
+    ofs << "/demo:\n"
+        << "  history: keep_last\n"
+        << "  depth: 5\n"
+        << "  reliability: reliable\n";
+  }
+  std::string yaml = "node_name: rec\n"
+                     "topic_qos_profile_overrides_path: \"" +
+                     qos_file.string() + "\"\n";
+
+  bool ok = parseYamlConfigFromString( yaml, custom_, record_, storage_ );
+  fs::remove( qos_file );
+  ASSERT_TRUE( ok );
+
+  auto it = record_.topic_qos_profile_overrides.find( "/demo" );
+  ASSERT_NE( it, record_.topic_qos_profile_overrides.end() );
+  EXPECT_EQ( it->second.get_rmw_qos_profile().depth, 5u );
+  EXPECT_EQ( it->second.get_rmw_qos_profile().reliability, RMW_QOS_POLICY_RELIABILITY_RELIABLE );
+}
+
+TEST_F( YamlConfigTest, ParseConflictingQosOverrides_Throws )
+{
+  std::string yaml = R"(
+node_name: "rec"
+output: "/tmp/"
+topic_qos_profile_overrides_path: "/tmp/qos.yaml"
+topic_qos_profile_overrides:
+  "/demo":
+    depth: 10
+)";
+
+  EXPECT_FALSE( parseYamlConfigFromString( yaml, custom_, record_, storage_ ) );
+  try {
+    parseYamlNode( YAML::Load( yaml ), custom_, record_, storage_ );
+    FAIL() << "Expected std::runtime_error";
+  } catch ( const std::runtime_error &e ) {
+    EXPECT_NE( std::string( e.what() ).find( "Conflicting configuration" ), std::string::npos );
+  }
+}
+
 TEST_F( YamlConfigTest, ParseInvalidYaml_ReturnsFalse )
 {
   // Use a string that truly cannot be parsed as YAML
